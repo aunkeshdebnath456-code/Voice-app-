@@ -112,6 +112,8 @@ class MainActivity : Activity() {
         sb.append(mark(VoiceService.running, "Leo running"))
         sb.append("\n")
         sb.append(VoiceService.status)
+        sb.append("\n\nMic heard: " + VoiceService.raw)
+        sb.append("\n" + VoiceService.last)
         info.text = sb.toString()
     }
 

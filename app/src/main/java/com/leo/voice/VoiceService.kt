@@ -30,7 +30,15 @@ class VoiceService : Service(), RecognitionListener {
 
         @Volatile
         var running = false
+
+        @Volatile
+        var last = ""
+
+        @Volatile
+        var raw = ""
     }
+
+    private val wakeRegex = Regex("\\b(leo|lio|leon)\\b(.*)$")
 
     private val handler = Handler(Looper.getMainLooper())
     private var model: Model? = null
@@ -120,10 +128,7 @@ class VoiceService : Service(), RecognitionListener {
         commandMode = false
         val m = model ?: return
         try {
-            val rec = Recognizer(
-                m, 16000.0f,
-                "[\"hi leo\", \"hey leo\", \"hello leo\", \"leo\", \"[unk]\"]"
-            )
+            val rec = Recognizer(m, 16000.0f)
             val s = SpeechService(rec, 16000.0f)
             s.startListening(this)
             speech = s
@@ -174,15 +179,7 @@ class VoiceService : Service(), RecognitionListener {
         }
     }
 
-    override fun onPartialResult(hypothesis: String?) {
-        if (commandMode || hypothesis == null) return
-        val p = try {
-            JSONObject(hypothesis).optString("partial")
-        } catch (e: Exception) {
-            ""
-        }
-        if (p.contains("leo")) onWake()
-    }
+    override fun onPartialResult(hypothesis: String?) {}
 
     override fun onResult(hypothesis: String?) {
         if (hypothesis == null) return
@@ -191,8 +188,20 @@ class VoiceService : Service(), RecognitionListener {
         } catch (e: Exception) {
             ""
         }
+        if (text.isNotBlank()) raw = text
         if (!commandMode) {
-            if (text.contains("leo")) onWake()
+            val mt = wakeRegex.find(text)
+            if (mt != null) {
+                val rest = mt.groupValues[2].trim()
+                if (rest.isEmpty()) {
+                    onWake()
+                } else {
+                    screenOn()
+                    stopSpeech()
+                    Commands.run(this, rest)
+                    handler.postDelayed({ startWake() }, 600)
+                }
+            }
             return
         }
         val cleaned = text.replace(Regex("^(hi |hey |hello )?leo\\s*"), "").trim()

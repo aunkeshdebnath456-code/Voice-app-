@@ -19,12 +19,12 @@ object Commands {
         t = t.replace(Regex("^please\\s+"), "").trim()
         if (t.isEmpty()) return
 
-        VoiceService.status = "Heard: $t"
+        VoiceService.last = "Heard: $t"
         val acc = ControlService.instance
 
         fun needAcc(block: (ControlService) -> Unit) {
             if (acc == null) {
-                VoiceService.status = "Heard: $t\n(Turn on Accessibility first)"
+                VoiceService.last = "Heard: $t\n(Turn on Accessibility first)"
             } else {
                 block(acc)
             }
@@ -62,20 +62,23 @@ object Commands {
                 t.startsWith("search ") -> web(ctx, t.removePrefix("search "))
                 t.startsWith("google ") -> web(ctx, t.removePrefix("google "))
 
-                else -> VoiceService.status = "Heard: $t\n(I do not know this command)"
+                else -> VoiceService.last = "Heard: $t\n(I do not know this command)"
             }
         } catch (e: Exception) {
-            VoiceService.status = "Error: ${e.message}"
+            VoiceService.last = "Error: ${e.message}"
         }
     }
 
     private fun go(ctx: Context, intent: Intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val c: Context = ControlService.instance ?: ctx
+        if (ControlService.instance == null) {
+            VoiceService.last += "\n(Accessibility is OFF, Android may block this. Do step 3.)"
+        }
         try {
             c.startActivity(intent)
         } catch (e: Exception) {
-            VoiceService.status = "Could not open: ${e.message}"
+            VoiceService.last = "Could not open: ${e.message}"
         }
     }
 
@@ -90,12 +93,12 @@ object Commands {
         val partial = apps.firstOrNull { norm(it.loadLabel(pm).toString()).contains(q) }
         val match = exact ?: partial
         if (match == null) {
-            VoiceService.status = "App not found: $name"
+            VoiceService.last = "App not found: $name"
             return
         }
         val launch = pm.getLaunchIntentForPackage(match.activityInfo.packageName)
         if (launch == null) {
-            VoiceService.status = "Cannot open: $name"
+            VoiceService.last = "Cannot open: $name"
             return
         }
         go(ctx, launch)
@@ -137,7 +140,7 @@ object Commands {
     private fun call(ctx: Context, target: String) {
         val number = digitsFromWords(target) ?: lookupContact(ctx, target)
         if (number == null) {
-            VoiceService.status = "Contact not found: $target"
+            VoiceService.last = "Contact not found: $target"
             return
         }
         go(ctx, Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(number))))
