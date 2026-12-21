@@ -22,11 +22,11 @@ import java.util.zip.ZipInputStream
 class MainActivity : Activity() {
 
     companion object {
-        const val MODEL_DIR = "vosk-model-small-en-us-0.15"
-        const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
+        const val MODEL_DIR = "vosk-model-small-en-in-0.4"
+        const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip"
 
         fun modelReady(ctx: Context): Boolean =
-            File(ctx.filesDir, "$MODEL_DIR/am/final.mdl").exists()
+            File(ctx.filesDir, "$MODEL_DIR.done").exists()
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -188,6 +188,8 @@ class MainActivity : Activity() {
                     }
                 }
                 zipFile.delete()
+                File(filesDir, "$MODEL_DIR.done").writeText("ok")
+                File(filesDir, "vosk-model-small-en-us-0.15").deleteRecursively()
                 VoiceService.status = "Voice model ready. Now press button 3, then 5."
             } catch (ex: Exception) {
                 VoiceService.status = "Download error: ${ex.message}"
